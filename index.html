@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>המרדף בנחל מערות - משחק וחידון</title>
+    <style>
+        :root {
+            --sky-color: #87CEEB;
+            --ground-color: #8B4513;
+            --cave-color: #4A4A4A;
+            --accent-color: #ff823a;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: #f0f0f0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 400px;
+            background: linear-gradient(to bottom, var(--sky-color) 0%, #fff 100%);
+            border: 8px solid #333;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .mountain {
+            position: absolute;
+            bottom: 50px;
+            width: 0;
+            height: 0;
+            border-left: 100px solid transparent;
+            border-right: 100px solid transparent;
+            border-bottom: 200px solid var(--cave-color);
+            z-index: 1;
+        }
+
+        #ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 50px;
+            background-color: var(--ground-color);
+            z-index: 10;
+        }
+
+        #player {
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            width: 50px;
+            height: 60px;
+            font-size: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        #obstacle {
+            position: absolute;
+            bottom: 50px;
+            right: -50px;
+            width: 45px;
+            height: 45px;
+            font-size: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            z-index: 100;
+            color: #333;
+            font-weight: bold;
+            font-size: 24px;
+        }
+
+        /* מסכי הודעות */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #quiz-box {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 80%;
+            border: 5px solid var(--accent-color);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover { transform: scale(1.05); }
+
+        .jump { animation: jump-anim 0.6s ease-out; }
+        @keyframes jump-anim {
+            0%, 100% { bottom: 50px; }
+            50% { bottom: 200px; }
+        }
+
+        .rolling { animation: roll 1s linear infinite; }
+        @keyframes roll { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+    </style>
+</head>
+<body>
+
+    <h1 style="color: #1e293b; margin-bottom: 10px;">המרדף בנחל מערות - משחק וחידון</h1>
+
+    <div id="game-container">
+        <div id="ui">
+            <div>ניקוד: <span id="score">0</span></div>
+            <div>שיא: <span id="high-score">0</span></div>
+        </div>
+
+        <!-- מסך פסילה וחידון -->
+        <div id="quiz-overlay" class="overlay">
+            <div id="quiz-box">
+                <h2 id="quiz-title" style="color: var(--accent-color);">נפסלת! ענה על שאלה כדי להמשיך:</h2>
+                <p id="question-text" style="font-size: 22px; font-weight: bold;"></p>
+                <div id="options" class="options-grid"></div>
+            </div>
+        </div>
+
+        <!-- מסך סיום סופי -->
+        <div id="game-over-overlay" class="overlay">
+            <h1 style="font-size: 50px;">המשחק נגמר!</h1>
+            <p id="final-score-text" style="font-size: 24px;"></p>
+            <button onclick="resetFullGame()">התחל מהתחלה</button>
+        </div>
+
+        <!-- תפאורה -->
+        <div class="mountain" style="left: 100px; opacity: 0.5;"></div>
+        <div class="mountain" style="left: 450px; opacity: 0.3; transform: scale(0.7);"></div>
+        <div id="ground"></div>
+
+        <div id="player">🧔</div>
+        <div id="obstacle" class="rolling">🪨</div>
+    </div>
+
+    <div style="margin-top: 15px; color: #666; font-weight: bold;">
+        לחץ על <span style="color: var(--accent-color);">רווח</span> או על ה<span style="color: var(--accent-color);">מסך</span> כדי לקפוץ!
+    </div>
+
+    <script>
+        const player = document.getElementById('player');
+        const obstacle = document.getElementById('obstacle');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('high-score');
+        const quizOverlay = document.getElementById('quiz-overlay');
+        const gameOverOverlay = document.getElementById('game-over-overlay');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options');
+
+        let score = 0;
+        let highScore = 0;
+        let isJumping = false;
+        let isPaused = false;
+        let gameSpeed = 5;
+
+        // 10 שאלות לחידון
+        const questions = [
+            { q: "כמה שנים חיו בני אדם בנחל מערות?", options: ["500,000", "1,000", "50,000", "10,000"], correct: 0 },
+            { q: "איזה ארגון הכריז על המקום כאתר מורשת עולמית?", options: ["אונסק\"ו", "האו\"ם", "פיפ\"א", "העירייה"], correct: 0 },
+            { q: "איזו מערה נראית כמו דבשת של חיה?", options: ["מערת הגמל", "מערת האריה", "מערת הפיל", "מערת התנין"], correct: 0 },
+            { q: "איזו חיה היא קרובת משפחה של הפיל?", options: ["שפן סלע", "עטלף", "נשר", "חזיר בר"], correct: 0 },
+            { q: "מה שמו של האדם החזק שחי שם?", options: ["ניאנדרטלי", "סופרמן", "באטמן", "הומו-ארקטוס"], correct: 0 },
+            { q: "מה אכל האדם הקדמון?", options: ["בשר ציד וצמחים", "פיצה", "המבורגר", "רק פירות"], correct: 0 },
+            { q: "באיזו מערה יש חיזיון אור-קולי?", options: ["מערת הנחל", "מערת התנור", "מערת הגדי", "מערת הגמל"], correct: 0 },
+            { q: "ממה הכינו תכשיטים בעבר?", options: ["צדפים ועצמות", "זהב", "פלסטיק", "יהלומים"], correct: 0 },
+            { q: "איפה נמצאת השמורה?", options: ["בכרמל", "בנגב", "באילת", "בחרמון"], correct: 0 },
+            { q: "איזו חיה גרה במערות ביום?", options: ["עטלף", "אריה", "נחש", "ציפור"], correct: 0 }
+        ];
+
+        let usedQuestions = [];
+
+        function jump() {
+            if (isJumping || isPaused) return;
+            isJumping = true;
+            player.classList.add('jump');
+            setTimeout(() => {
+                player.classList.remove('jump');
+                isJumping = false;
+            }, 600);
+        }
+
+        document.addEventListener('keydown', (e) => { if (e.code === 'Space') jump(); });
+        document.getElementById('game-container').addEventListener('mousedown', jump);
+
+        function gameLoop() {
+            if (isPaused) return;
+
+            let obstacleRight = parseInt(window.getComputedStyle(obstacle).getPropertyValue('right'));
+            
+            if (obstacleRight > 850) {
+                obstacleRight = -50;
+                score++;
+                scoreElement.innerText = score;
+                if (score % 5 === 0) gameSpeed += 0.5;
+            } else {
+                obstacleRight += gameSpeed;
+            }
+            
+            obstacle.style.right = obstacleRight + 'px';
+
+            // התנגשות
+            let playerRect = player.getBoundingClientRect();
+            let obstacleRect = obstacle.getBoundingClientRect();
+
+            if (
+                obstacleRect.left < playerRect.right - 15 &&
+                obstacleRect.right > playerRect.left + 15 &&
+                playerRect.bottom > obstacleRect.top + 10
+            ) {
+                showQuiz();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function showQuiz() {
+            isPaused = true;
+            
+            // בחירת שאלה שלא הופיעה עדיין
+            let availableQuestions = questions.filter((_, i) => !usedQuestions.includes(i));
+            if (availableQuestions.length === 0) {
+                endGame();
+                return;
+            }
+
+            let randomIndex = Math.floor(Math.random() * availableQuestions.length);
+            let questionIndex = questions.indexOf(availableQuestions[randomIndex]);
+            let question = questions[questionIndex];
+            
+            usedQuestions.push(questionIndex);
+            questionText.innerText = question.q;
+            optionsContainer.innerHTML = '';
+
+            question.options.forEach((opt, i) => {
+                let btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if (i === question.correct) {
+                        continueGame();
+                    } else {
+                        endGame();
+                    }
+                };
+                optionsContainer.appendChild(btn);
+            });
+
+            quizOverlay.style.display = 'flex';
+        }
+
+        function continueGame() {
+            quizOverlay.style.display = 'none';
+            obstacle.style.right = '-100px'; // הזזת המכשול רחוק
+            isPaused = false;
+            gameLoop();
+        }
+
+        function endGame() {
+            quizOverlay.style.display = 'none';
+            gameOverOverlay.style.display = 'flex';
+            document.getElementById('final-score-text').innerText = "הגעת לניקוד של: " + score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreElement.innerText = highScore;
+            }
+        }
+
+        function resetFullGame() {
+            gameOverOverlay.style.display = 'none';
+            score = 0;
+            scoreElement.innerText = '0';
+            gameSpeed = 5;
+            usedQuestions = [];
+            obstacle.style.right = '-50px';
+            isPaused = false;
+            gameLoop();
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
